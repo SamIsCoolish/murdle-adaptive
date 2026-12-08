@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Murdle Adaptive" />
+  <meta name="theme-color" content="#121318" />
+  <title>Murdle Adaptive</title>
+  <style>
+    :root {
+      --bg: #121318;
+      --surface: #1c1e26;
+      --surface2: #262934;
+      --crimson: #d9434e;
+      --gold: #e5b84b;
+      --sage: #4caf7d;
+      --text: #f2ede4;
+      --muted: #a0a4b2;
+      --line: #383c4a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 540px; margin: 0 auto; min-height: 100vh;
+      display: flex; flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .header {
+      background: var(--surface);
+      padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill {
+      background: var(--surface2); border-radius: 6px;
+      padding: 4px 8px; font-size: 11px; font-weight: 600;
+      display: inline-block;
+    }
+    .card {
+      background: var(--surface); border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .btn {
+      border: none; border-radius: 12px; padding: 14px 16px;
+      font-size: 15px; font-weight: 700; cursor: pointer; width: 100%;
+      color: var(--text); background: var(--crimson);
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent; border: 1px solid var(--line); color: var(--gold);
+    }
+    .btn-small {
+      background: transparent; border: none; color: var(--crimson);
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 8px;
+    }
+    .icon-btn {
+      background: transparent; border: none; color: var(--text);
+      font-size: 20px; cursor: pointer; padding: 6px 8px;
+    }
+    .tabs {
+      display: flex; background: var(--surface); border-bottom: 1px solid var(--line);
+    }
+    .tab {
+      flex: 1; text-align: center; padding: 12px 6px; font-size: 13px;
+      color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+      font-weight: 600;
+    }
+    .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .content { padding: 14px; flex: 1; padding-bottom: 90px; }
+    .kicker { color: var(--crimson); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .gold { color: var(--gold); }
+    .sage { color: var(--sage); }
+    .crimson { color: var(--crimson); }
+    input[type="text"] {
+      width: 100%; padding: 13px 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface2);
+      color: var(--text); font-size: 16px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--gold); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .chip {
+      background: var(--surface2); border: 1px solid var(--line); color: var(--text);
+      border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.selected { background: var(--crimson); border-color: var(--crimson); }
+    .clue-item {
+      background: var(--surface); border-radius: 10px; padding: 12px;
+      margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start;
+      cursor: pointer; font-size: 14px; line-height: 1.4;
+    }
+    .clue-item.checked { opacity: 0.45; text-decoration: line-through; }
+    .grid-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .grid-table { border-collapse: separate; border-spacing: 3px; }
+    .grid-row-label {
+      text-align: right; padding-right: 6px; font-size: 12px; font-weight: 600;
+      min-width: 96px; max-width: 110px;
+    }
+    .grid-col-label {
+      font-size: 10px; font-weight: 600; text-align: center;
+      width: 44px; max-width: 46px; vertical-align: bottom; padding-bottom: 4px;
+      line-height: 1.15;
+    }
+    .cell {
+      width: 44px; height: 44px; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--surface2);
+      text-align: center; vertical-align: middle; font-size: 18px; font-weight: 800;
+      cursor: pointer; user-select: none;
+    }
+    .cell.ELIMINATED { background: #2b1c20; color: var(--crimson); }
+    .cell.CONFIRMED { background: #1a3327; color: var(--sage); }
+    .cell.MAYBE { background: #332b19; color: var(--gold); }
+    .fab {
+      position: fixed; bottom: calc(18px + env(safe-area-inset-bottom));
+      right: 18px; background: var(--crimson); color: #fff; border: none;
+      border-radius: 16px; padding: 14px 20px; font-size: 15px; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45); cursor: pointer; z-index: 30;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.center { align-items: center; padding: 18px; }
+    .sheet {
+      background: var(--surface); width: 100%; max-width: 540px;
+      border-radius: 20px 20px 0 0; padding: 20px;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .dialog {
+      background: var(--surface); width: 100%; max-width: 420px;
+      border-radius: 16px; padding: 20px;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: var(--surface2); border-radius: 8px; padding: 8px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div id="app" class="app"></div>
+
+<script>
+const CONFIG = {
+  GITHUB_DAILY_URL: "https://raw.githubusercontent.com/SamIsCoolish/murdle-adaptive/main/daily_murdle.json",
+  FIREBASE_DB_URL: "https://murdle-adaptive-default-rtdb.firebaseio.com"
+};
+
+const TIERS = [
+  { level: 1, title: "Novice", gridSize: 3, hasStatements: false, hasMotives: false, minRating: 0, desc: "3×3 Grid • Direct clues" },
+  { level: 2, title: "Sleuth", gridSize: 4, hasStatements: false, hasMotives: false, minRating: 130, desc: "4×4 Grid • Relational clues" },
+  { level: 3, title: "Inspector", gridSize: 4, hasStatements: true, hasMotives: false, minRating: 200, desc: "4×4 Grid • Killer lies" },
+  { level: 4, title: "Mastermind", gridSize: 5, hasStatements: true, hasMotives: false, minRating: 280, desc: "5×5 Grid • Chained logic + Liar" },
+  { level: 5, title: "Impossible", gridSize: 6, hasStatements: true, hasMotives: true, minRating: 370, desc: "6×6 Grid • Motives + Liar" }
+];
+
+const CORE_SUSPECTS = [
+  { name: "Liz", handedness: "right-handed", eyeColor: "green", height: "average", quirk: "Carries a vintage brass compass", isGenerated: false },
+  { name: "Nik", handedness: "left-handed", eyeColor: "brown", height: "tall", quirk: "Always wears fingerless leather gloves", isGenerated: false },
+  { name: "Sam", handedness: "right-handed", eyeColor: "blue", height: "average", quirk: "Collects rare fountain pens", isGenerated: false },
+  { name: "Harley", handedness: "left-handed", eyeColor: "hazel", height: "short", quirk: "Has a habit of flipping a silver coin", isGenerated: false },
+  { name: "Rebecca", handedness: "right-handed", eyeColor: "brown", height: "tall", quirk: "Speaks three languages fluently", isGenerated: false },
+  { name: "Nate", handedness: "right-handed", eyeColor: "blue", height: "tall", quirk: "Never leaves home without a pocket watch", isGenerated: false },
+  { name: "Sarah", handedness: "left-handed", eyeColor: "green", height: "short", quirk: "Sketches suspects in a charcoal notebook", isGenerated: false },
+  { name: "Kim", handedness: "right-handed", eyeColor: "hazel", height: "average", quirk: "Knows every secret passage in the manor", isGenerated: false },
+  { name: "Patrick", handedness: "left-handed", eyeColor: "blue", height: "tall", quirk: "Former chess champion with an eidetic memory", isGenerated: false },
+  { name: "Sid", handedness: "right-handed", eyeColor: "brown", height: "short", quirk: "Brewing specialist who smells like espresso", isGenerated: false },
+  { name: "Johnathan", handedness: "right-handed", eyeColor: "green", height: "tall", quirk: "Wears a monocle purely for dramatic effect", isGenerated: false },
+  { name: "Hayley", handedness: "left-handed", eyeColor: "hazel", height: "average", quirk: "Can pick any standard padlock in ten seconds", isGenerated: false }
+];
+
+const HP_SUSPECTS = [
+  { name: "Harry Potter", handedness: "right-handed", eyeColor: "green", height: "average", quirk: "Keeps an invisibility cloak folded in his coat", isGenerated: true },
+  { name: "Hermione Granger", handedness: "right-handed", eyeColor: "brown", height: "average", quirk: "Carries a beaded bag packed with reference books", isGenerated: true },
+  { name: "Ron Weasley", handedness: "right-handed", eyeColor: "blue", height: "tall", quirk: "Still has a pocketful of Chocolate Frog cards", isGenerated: true },
+  { name: "Draco Malfoy", handedness: "left-handed", eyeColor: "blue", height: "tall", quirk: "Polishes a silver signet ring when cornered", isGenerated: true },
+  { name: "Luna Lovegood", handedness: "left-handed", eyeColor: "blue", height: "average", quirk: "Wears radish earrings and reads upside-down magazines", isGenerated: true },
+  { name: "Neville Longbottom", handedness: "right-handed", eyeColor: "brown", height: "average", quirk: "Has soil under his fingernails from rare herbology plants", isGenerated: true },
+  { name: "Ginny Weasley", handedness: "right-handed", eyeColor: "brown", height: "short", quirk: "Never misses a target with a Bat-Bogey Hex", isGenerated: true },
+  { name: "Albus Dumbledore", handedness: "right-handed", eyeColor: "blue", height: "tall", quirk: "Offers lemon drops before asking tough questions", isGenerated: true },
+  { name: "Severus Snape", handedness: "left-handed", eyeColor: "brown", height: "tall", quirk: "Smells faintly of potion fumes and damp dungeons", isGenerated: true },
+  { name: "Sirius Black", handedness: "left-handed", eyeColor: "hazel", height: "tall", quirk: "Arrived on a flying motorbike despite the storm", isGenerated: true },
+  { name: "Remus Lupin", handedness: "right-handed", eyeColor: "hazel", height: "tall", quirk: "Always carries a bar of dark chocolate in his pocket", isGenerated: true },
+  { name: "Minerva McGonagall", handedness: "right-handed", eyeColor: "green", height: "tall", quirk: "Keeps an eagle eye through square spectacles", isGenerated: true },
+  { name: "Rubeus Hagrid", handedness: "right-handed", eyeColor: "brown", height: "tall", quirk: "Has a pink umbrella tucked inside a moleskin coat", isGenerated: true },
+  { name: "Bellatrix Lestrange", handedness: "left-handed", eyeColor: "brown", height: "average", quirk: "Laughs quietly whenever an alibi falls apart", isGenerated: true },
+  { name: "Nymphadora Tonks", handedness: "left-handed", eyeColor: "hazel", height: "average", quirk: "Changes her hair color whenever she gets nervous", isGenerated: true },
+  { name: "Mad-Eye Moody", handedness: "left-handed", eyeColor: "blue", height: "tall", quirk: "Keeps a rotating magical eye fixed on the doorway", isGenerated: true }
+];
+
+const WEAPONS = [
+  { name: "Brass Candlestick", material: "metal", weight: "heavy" },
+  { name: "Silver Dagger", material: "metal", weight: "light" },
+  { name: "Silk Rope", material: "cloth", weight: "light" },
+  { name: "Lead Pipe", material: "metal", weight: "heavy" },
+  { name: "Iron Wrench", material: "metal", weight: "heavy" },
+  { name: "Arsenic Vial", material: "glass", weight: "light" },
+  { name: "Marble Bust", material: "stone", weight: "heavy" },
+  { name: "Fireplace Poker", material: "metal", weight: "medium" },
+  { name: "Oak Walking Cane", material: "wood", weight: "medium" },
+  { name: "Tailor's Shears", material: "metal", weight: "medium" },
+  { name: "Crystal Decanter", material: "glass", weight: "medium" },
+  { name: "Croquet Mallet", material: "wood", weight: "medium" }
+];
+
+const LOCATIONS = [
+  { name: "The Library", setting: "indoors" },
+  { name: "The Conservatory", setting: "indoors" },
+  { name: "The Study", setting: "indoors" },
+  { name: "The Ballroom", setting: "indoors" },
+  { name: "The Kitchen", setting: "indoors" },
+  { name: "The Wine Cellar", setting: "indoors" },
+  { name: "The Rose Garden", setting: "outdoors" },
+  { name: "The Gazebo", setting: "outdoors" },
+  { name: "The Boathouse", setting: "outdoors" },
+  { name: "The Courtyard", setting: "outdoors" },
+  { name: "The Portrait Gallery", setting: "indoors" },
+  { name: "The Observatory", setting: "indoors" }
+];
+
+const MOTIVES = [
+  { name: "Inheritance", description: "To claim the family fortune before the will was changed" },
+  { name: "Blackmail", description: "To silence someone who knew a devastating secret" },
+  { name: "Old Grudge", description: "Payback for a betrayal from ten years ago" },
+  { name: "Cover-Up", description: "To hide an embezzlement scheme" },
+  { name: "Rivalry", description: "Bitter jealousy over a stolen promotion" },
+  { name: "Espionage", description: "To recover stolen classified documents" },
+  { name: "Panic", description: "A desperate attempt to escape being exposed" }
+];
+
+const TITLES = [
+  "Midnight at Blackwood Manor", "The Vanishing of the Host", "Shadows in the Conservatory",
+  "A Deadly Dinner Party", "The Clocktower Conspiracy", "Murder on the Velvet Express",
+  "The Locked-Room Gala", "Blood on the Chessboard", "The Last Toast at Midnight",
+  "Whisper of Arsenic", "The Crimson Invitation", "Footprints in the Courtyard"
+];
+
+function todayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function tierFromRating(rating) {
+  let res = TIERS[0];
+  for (const t of TIERS) if (rating >= t.minRating) res = t;
+  return res;
+}
+
+// --- Constraint Propagation Solver ---
+function solvePuzzle(n, hasStatements, hasMotives, clues) {
+  const pairClues = clues.filter(c => c.type === "PAIR");
+  const stmtClues = clues.filter(c => c.type === "STATEMENT");
+  const factClues = clues.filter(c => c.type === "FACT");
+  const solutions = [];
+
+  function makeState() {
+    const mk = () => Array.from({ length: n }, () => Array(n).fill(true));
+    return {
+      sw: mk(), sl: mk(), wl: mk(),
+      sm: hasMotives ? mk() : null,
+      wm: hasMotives ? mk() : null,
+      lm: hasMotives ? mk() : null,
+      murderLoc: null, murderWeap: null, murderMot: null
+    };
+  }
+
+  function cloneState(st) {
+    const cp = m => m ? m.map(r => r.slice()) : null;
+    return {
+      sw: cp(st.sw), sl: cp(st.sl), wl: cp(st.wl),
+      sm: cp(st.sm), wm: cp(st.wm), lm: cp(st.lm),
+      murderLoc: st.murderLoc, murderWeap: st.murderWeap, murderMot: st.murderMot
+    };
+  }
+
+  function getMat(st, catA, catB) {
+    if (catA === "SUSPECT" && catB === "WEAPON") return [st.sw, false];
+    if (catA === "WEAPON" && catB === "SUSPECT") return [st.sw, true];
+    if (catA === "SUSPECT" && catB === "LOCATION") return [st.sl, false];
+    if (catA === "LOCATION" && catB === "SUSPECT") return [st.sl, true];
+    if (catA === "WEAPON" && catB === "LOCATION") return [st.wl, false];
+    if (catA === "LOCATION" && catB === "WEAPON") return [st.wl, true];
+    if (catA === "SUSPECT" && catB === "MOTIVE") return [st.sm, false];
+    if (catA === "MOTIVE" && catB === "SUSPECT") return [st.sm, true];
+    if (catA === "WEAPON" && catB === "MOTIVE") return [st.wm, false];
+    if (catA === "MOTIVE" && catB === "WEAPON") return [st.wm, true];
+    if (catA === "LOCATION" && catB === "MOTIVE") return [st.lm, false];
+    return [st.lm, true];
+  }
+
+  function applyPair(st, catA, idxA, catB, idxB, pos) {
+    const [mat, trans] = getMat(st, catA, catB);
+    const r = trans ? idxB : idxA;
+    const c = trans ? idxA : idxB;
+    if (pos) {
+      if (!mat[r][c]) return false;
+      for (let j = 0; j < n; j++) if (j !== c) mat[r][j] = false;
+      for (let i = 0; i < n; i++) if (i !== r) mat[i][c] = false;
+    } else {
+      mat[r][c] = false;
+    }
+    return true;
+  }
+
+  function tri(ab, ac, bc) {
+    let ch = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (ab[i][j]) {
+          let ok = false;
+          for (let k = 0; k < n; k++) if (ac[i][k] && bc[j][k]) { ok = true; break; }
+          if (!ok) { ab[i][j] = false; ch = true; }
+        }
+        if (ac[i][j]) {
+          let ok = false;
+          for (let k = 0; k < n; k++) if (ab[i][k] && bc[k][j]) { ok = true; break; }
+          if (!ok) { ac[i][j] = false; ch = true; }
+        }
+        if (bc[i][j]) {
+          let ok = false;
+          for (let k = 0; k < n; k++) if (ab[k][i] && ac[k][j]) { ok = true; break; }
+          if (!ok) { bc[i][j] = false; ch = true; }
+        }
+      }
+    }
+    return ch;
+  }
+
+  function propagate(st) {
+    const mats = [st.sw, st.sl, st.wl];
+    if (hasMotives) mats.push(st.sm, st.wm, st.lm);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const m of mats) {
+        for (let r = 0; r < n; r++) {
+          let cnt = 0, lastC = -1;
+          for (let c = 0; c < n; c++) if (m[r][c]) { cnt++; lastC = c; }
+          if (cnt === 0) return false;
+          if (cnt === 1) {
+            for (let rr = 0; rr < n; rr++) if (rr !== r && m[rr][lastC]) { m[rr][lastC] = false; changed = true; }
+          }
+        }
+        for (let c = 0; c < n; c++) {
+          let cnt = 0, lastR = -1;
+          for (let r = 0; r < n; r++) if (m[r][c]) { cnt++; lastR = r; }
+          if (cnt === 0) return false;
+          if (cnt === 1) {
+            for (let cc = 0; cc < n; cc++) if (cc !== c && m[lastR][cc]) { m[lastR][cc] = false; changed = true; }
+          }
+        }
+      }
+      if (tri(st.sw, st.sl, st.wl)) changed = true;
+      if (hasMotives) {
+        if (tri(st.sw, st.sm, st.wm)) changed = true;
+        if (tri(st.sl, st.sm, st.lm)) changed = true;
+        if (tri(st.wl, st.wm, st.lm)) changed = true;
+      }
+    }
+    return true;
+  }
+
+  function search(st, fixedKiller) {
+    if (solutions.length >= 2) return;
+    const mats = [
+      { m: st.sw, cat: "WEAPON" },
+      { m: st.sl, cat: "LOCATION" }
+    ];
+    if (hasMotives) mats.push({ m: st.sm, cat: "MOTIVE" });
+
+    let best = null;
+    for (const item of mats) {
+      for (let r = 0; r < n; r++) {
+        let cnt = 0;
+        for (let c = 0; c < n; c++) if (item.m[r][c]) cnt++;
+        if (cnt === 0) return;
+        if (cnt > 1 && (!best || cnt < best.cnt)) {
+          best = { m: item.m, cat: item.cat, r, cnt };
+        }
+      }
+    }
+
+    if (!best) {
+      const s2w = st.sw.map(r => r.indexOf(true));
+      const s2l = st.sl.map(r => r.indexOf(true));
+      const s2m = hasMotives ? st.sm.map(r => r.indexOf(true)) : null;
+      let k = fixedKiller;
+      if (k === null) {
+        if (st.murderLoc !== null) k = s2l.indexOf(st.murderLoc);
+        else if (st.murderWeap !== null) k = s2w.indexOf(st.murderWeap);
+        else if (st.murderMot !== null && s2m) k = s2m.indexOf(st.murderMot);
+      }
+      if (k >= 0 && k < n) solutions.push({ killerIdx: k, s2w, s2l, s2m });
+      return;
+    }
+
+    for (let c = 0; c < n; c++) {
+      if (best.m[best.r][c]) {
+        const next = cloneState(st);
+        if (applyPair(next, "SUSPECT", best.r, best.cat, c, true) && propagate(next)) {
+          search(next, fixedKiller);
+          if (solutions.length >= 2) return;
+        }
+      }
+    }
+  }
+
+  if (hasStatements && stmtClues.length > 0) {
+    for (let k = 0; k < n; k++) {
+      const st = makeState();
+      let ok = true;
+      for (const pc of pairClues) {
+        if (!applyPair(st, pc.catA, pc.idxA, pc.catB, pc.idxB, pc.isPositive)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const sc of stmtClues) {
+        const eff = sc.speakerIdx === k ? !sc.isPositive : sc.isPositive;
+        if (!applyPair(st, sc.catA, sc.idxA, sc.catB, sc.idxB, eff)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      for (const fc of factClues) {
+        if (fc.category === "LOCATION") st.murderLoc = fc.idx;
+        if (fc.category === "WEAPON") st.murderWeap = fc.idx;
+      }
+      if (propagate(st)) search(st, k);
+      if (solutions.length >= 2) break;
+    }
+  } else {
+    const st = makeState();
+    let ok = true;
+    for (const pc of pairClues) {
+      if (!applyPair(st, pc.catA, pc.idxA, pc.catB, pc.idxB, pc.isPositive)) { ok = false; break; }
+    }
+    for (const fc of factClues) {
+      if (fc.category === "LOCATION") st.murderLoc = fc.idx;
+      if (fc.category === "WEAPON") st.murderWeap = fc.idx;
+    }
+    if (ok && propagate(st)) search(st, null);
+  }
+  return solutions.length;
+}
+
+function generatePuzzle(caseNumber, tier, seed = Date.now() + caseNumber * 31) {
+  const rng = mulberry32(seed);
+  const n = tier.gridSize;
+  const hpCount = n <= 3 ? 1 : (n <= 5 ? (rng() < 0.5 ? 1 : 2) : 2);
+  const suspects = shuffle(
+    shuffle(CORE_SUSPECTS, rng).slice(0, n - hpCount).concat(shuffle(HP_SUSPECTS, rng).slice(0, hpCount)),
+    rng
+  );
+  const weapons = shuffle(WEAPONS, rng).slice(0, n);
+  const locations = shuffle(LOCATIONS, rng).slice(0, n);
+  const motives = tier.hasMotives ? shuffle(MOTIVES, rng).slice(0, n) : [];
+
+  const s2w = shuffle([...Array(n).keys()], rng);
+  const s2l = shuffle([...Array(n).keys()], rng);
+  const s2m = tier.hasMotives ? shuffle([...Array(n).keys()], rng) : null;
+  const killerIdx = Math.floor(rng() * n);
+
+  const selected = [];
+  if (tier.hasStatements) {
+    for (let s = 0; s < n; s++) {
+      const isKiller = s === killerIdx;
+      const aboutSelf = rng() < 0.5;
+      const target = aboutSelf ? s : shuffle([...Array(n).keys()].filter(i => i !== s), rng)[0];
+      const targetName = aboutSelf ? "I" : suspects[target].name;
+      if (rng() < 0.5) {
+        const trueL = s2l[target];
+        const claimed = isKiller ? shuffle([...Array(n).keys()].filter(i => i !== trueL), rng)[0] : trueL;
+        selected.push({
+          type: "STATEMENT", speakerIdx: s, speakerName: suspects[s].name,
+          catA: "SUSPECT", idxA: target, catB: "LOCATION", idxB: claimed, isPositive: true,
+          text: `"${targetName} was in ${locations[claimed].name}."`
+        });
+      } else {
+        const trueW = s2w[target];
+        const claimed = isKiller ? shuffle([...Array(n).keys()].filter(i => i !== trueW), rng)[0] : trueW;
+        selected.push({
+          type: "STATEMENT", speakerIdx: s, speakerName: suspects[s].name,
+          catA: "SUSPECT", idxA: target, catB: "WEAPON", idxB: claimed, isPositive: true,
+          text: `"${targetName} had the ${weapons[claimed].name}."`
+        });
+      }
+    }
+  } else {
+    if (rng() < 0.5) {
+      const locIdx = s2l[killerIdx];
+      selected.push({ type: "FACT", category: "LOCATION", idx: locIdx, text: `Forensics confirmed the murder took place in ${locations[locIdx].name}.` });
+    } else {
+      const weapIdx = s2w[killerIdx];
+      selected.push({ type: "FACT", category: "WEAPON", idx: weapIdx, text: `The victim was struck down with the ${weapons[weapIdx].name}.` });
+    }
+  }
+
+  const countTrait = (arr, key) => {
+    const map = {};
+    arr.forEach(x => { map[x[key]] = (map[x[key]] || 0) + 1; });
+    return map;
+  };
+  const handCounts = countTrait(suspects, "handedness");
+  const eyeCounts = countTrait(suspects, "eyeColor");
+  const heightCounts = countTrait(suspects, "height");
+  const matCounts = countTrait(weapons, "material");
+
+  const sRef = (idx) => {
+    const s = suspects[idx];
+    if (tier.level >= 2 && rng() < 0.35) {
+      if (handCounts[s.handedness] === 1) return `the ${s.handedness} suspect`;
+      if (eyeCounts[s.eyeColor] === 1) return `the suspect with ${s.eyeColor} eyes`;
+      if (heightCounts[s.height] === 1) return `the ${s.height} suspect`;
+    }
+    return s.name;
+  };
+  const wRef = (idx) => {
+    const w = weapons[idx];
+    if (tier.level >= 2 && rng() < 0.3 && matCounts[w.material] === 1) return `the ${w.material} weapon`;
+    return `the ${w.name}`;
+  };
+  const cap = str => str.charAt(0).toUpperCase() + str.slice(1);
+
+  const candidates = [];
+  for (let s = 0; s < n; s++) {
+    const sn1 = sRef(s);
+    candidates.push({ type: "PAIR", catA: "SUSPECT", idxA: s, catB: "WEAPON", idxB: s2w[s], isPositive: true, direct: sn1 === suspects[s].name, text: `${cap(sn1)} brought the ${weapons[s2w[s]].name}.` });
+    const sn2 = sRef(s);
+    candidates.push({ type: "PAIR", catA: "SUSPECT", idxA: s, catB: "LOCATION", idxB: s2l[s], isPositive: true, direct: sn2 === suspects[s].name, text: `${cap(sn2)} was spotted in ${locations[s2l[s]].name}.` });
+    candidates.push({ type: "PAIR", catA: "WEAPON", idxA: s2w[s], catB: "LOCATION", idxB: s2l[s], isPositive: true, direct: false, text: `Whoever carried ${wRef(s2w[s])} was in ${locations[s2l[s]].name}.` });
+    for (let w = 0; w < n; w++) if (w !== s2w[s]) candidates.push({ type: "PAIR", catA: "SUSPECT", idxA: s, catB: "WEAPON", idxB: w, isPositive: false, direct: true, text: `${suspects[s].name} did not have the ${weapons[w].name}.` });
+    for (let l = 0; l < n; l++) if (l !== s2l[s]) candidates.push({ type: "PAIR", catA: "SUSPECT", idxA: s, catB: "LOCATION", idxB: l, isPositive: false, direct: true, text: `${suspects[s].name} never entered ${locations[l].name}.` });
+    if (tier.hasMotives) {
+      candidates.push({ type: "PAIR", catA: "SUSPECT", idxA: s, catB: "MOTIVE", idxB: s2m[s], isPositive: true, direct: true, text: `${suspects[s].name}'s motive was ${motives[s2m[s]].name}.` });
+      candidates.push({ type: "PAIR", catA: "WEAPON", idxA: s2w[s], catB: "MOTIVE", idxB: s2m[s], isPositive: true, direct: false, text: `The person driven by ${motives[s2m[s]].name} had the ${weapons[s2w[s]].name}.` });
+    }
+  }
+
+  const ordered = tier.level === 1
+    ? shuffle(candidates.filter(c => c.direct && c.isPositive), rng).concat(shuffle(candidates.filter(c => !(c.direct && c.isPositive)), rng))
+    : shuffle(candidates.filter(c => !(c.direct && c.isPositive)), rng).concat(shuffle(candidates.filter(c => c.direct && c.isPositive), rng));
+
+  for (const c of ordered) {
+    if (solvePuzzle(n, tier.hasStatements, tier.hasMotives, selected) === 1) break;
+    selected.push(c);
+  }
+
+  return {
+    caseNumber,
+    title: TITLES[(Math.max(0, caseNumber - 1)) % TITLES.length],
+    tier,
+    suspects, weapons, locations, motives,
+    clues: selected,
+    solution: { killerIdx, suspectToWeapon: s2w, suspectToLocation: s2l, suspectToMotive: s2m }
+  };
+}
+
+// --- Storage & State ---
+const STATS_KEY = "murdle_stats_v1";
+const CASE_KEY = (mode) => mode === "DAILY" ? "murdle_active_daily_v1" : "murdle_active_regular_v1";
+const LOCAL_LB_KEY = "murdle_local_lb_v1";
+
+function loadStats() {
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return { detectiveName: "", rating: 100, streak: 0, solvedCount: 0, attemptedCount: 0, caseNumber: 1, lastDailyDate: null, lastDailyTimeSeconds: null, dailyStreak: 0 };
+}
+function saveStats(s) { localStorage.setItem(STATS_KEY, JSON.stringify(s)); }
+
+function loadActiveCase(mode) {
+  try {
+    const raw = localStorage.getItem(CASE_KEY(mode));
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (mode === "DAILY" && obj.savedDate !== todayKey()) {
+      localStorage.removeItem(CASE_KEY(mode));
+      return null;
+    }
+    return obj;
+  } catch { return null; }
+}
+function saveActiveCase(mode, obj) {
+  try { localStorage.setItem(CASE_KEY(mode), JSON.stringify(obj)); } catch {}
+}
+function clearActiveCase(mode) { localStorage.removeItem(CASE_KEY(mode)); }
+
+async function loadDailyPuzzle() {
+  const today = todayKey();
+  try {
+    const res = await fetch(CONFIG.GITHUB_DAILY_URL + "?t=" + Date.now());
+    if (res.ok) {
+      const json = await res.json();
+      if (json.date === today) {
+        const clues = [];
+        (json.clues || []).forEach(c => clues.push({ type: "PAIR", ...c }));
+        (json.statements || []).forEach(s => clues.push({
+          type: "STATEMENT", speakerIdx: s.speakerIdx,
+          speakerName: json.suspects[s.speakerIdx].name,
+          catA: s.catA, idxA: s.idxA, catB: s.catB, idxB: s.idxB,
+          isPositive: s.isPositive, text: s.text
+        }));
+        return {
+          caseNumber: 0, title: json.title, tier: TIERS[2],
+          suspects: json.suspects, weapons: json.weapons, locations: json.locations, motives: [],
+          clues,
+          solution: { killerIdx: json.solution.killerIdx, suspectToWeapon: json.solution.suspectToWeapon, suspectToLocation: json.solution.suspectToLocation, suspectToMotive: null }
+        };
+      }
+    }
+  } catch {}
+  const d = new Date();
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  return generatePuzzle(0, TIERS[2], seed);
+}
+
+async function submitLeaderboard(stats) {
+  const name = (stats.detectiveName || "Detective").trim();
+  const entry = {
+    detectiveName: name, rating: stats.rating, solvedCount: stats.solvedCount,
+    dailyDate: stats.lastDailyDate, dailyTimeSeconds: stats.lastDailyTimeSeconds
+  };
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem(LOCAL_LB_KEY) || "[]"); } catch {}
+  local = local.filter(e => e.detectiveName.toLowerCase() !== name.toLowerCase());
+  local.push(entry);
+  localStorage.setItem(LOCAL_LB_KEY, JSON.stringify(local));
+
+  try {
+    const key = name.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 32) || "detective";
+    await fetch(`${CONFIG.FIREBASE_DB_URL}/leaderboard/${key}.json`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry)
+    });
+  } catch {}
+}
+
+async function fetchLeaderboard() {
+  try {
+    const res = await fetch(`${CONFIG.FIREBASE_DB_URL}/leaderboard.json`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") return Object.values(data);
+      return [];
+    }
+  } catch {}
+  try { return JSON.parse(localStorage.getItem(LOCAL_LB_KEY) || "[]"); } catch { return []; }
+}
+
+// --- App Controller ---
+let state = {
+  stats: loadStats(),
+  screen: "MENU", // MENU, GAME, LEADERBOARD
+  mode: "REGULAR",
+  activeCase: null,
+  tab: 0, // 0=Clues, 1=Grid, 2=Dossier
+  showAccuse: false,
+  accuseSel: { s: null, w: null, l: null, m: null },
+  result: null,
+  lbTab: 0,
+  lbEntries: [],
+  lbLoading: false,
+  showRename: false
+};
+let timerId = null;
+
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+function startTimer() {
+  stopTimer();
+  timerId = setInterval(() => {
+    if (state.screen !== "GAME" || !state.activeCase || state.result) return;
+    state.activeCase.elapsedSeconds += 1;
+    if (state.activeCase.elapsedSeconds % 5 === 0) saveActiveCase(state.mode, state.activeCase);
+    const timerEl = document.getElementById("timer-pill");
+    if (timerEl) {
+      const disp = state.mode === "DAILY" ? Math.max(0, 300 - state.activeCase.elapsedSeconds) : state.activeCase.elapsedSeconds;
+      timerEl.textContent = "⏱ " + fmtTime(disp);
+      if (state.mode === "DAILY" && disp <= 60) timerEl.style.color = "var(--crimson)";
+    }
+    if (state.mode === "DAILY" && state.activeCase.elapsedSeconds >= 300) {
+      finishCase(false, true);
+    }
+  }, 1000);
+}
+
+function fmtTime(sec) {
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+
+function emptyGrids(puzzle) {
+  const n = puzzle.tier.gridSize;
+  const mk = () => Array.from({ length: n }, () => Array(n).fill("EMPTY"));
+  const g = { SW: mk(), SL: mk(), WL: mk() };
+  if (puzzle.tier.hasMotives) { g.SM = mk(); g.WM = mk(); g.LM = mk(); }
+  return g;
+}
+
+async function enterGame(mode) {
+  state.mode = mode;
+  state.screen = "GAME";
+  state.tab = 0;
+  state.result = null;
+  state.showAccuse = false;
+  let saved = loadActiveCase(mode);
+  if (saved && (mode === "DAILY" || saved.puzzle.caseNumber === state.stats.caseNumber)) {
+    state.activeCase = saved;
+    render();
+    startTimer();
+    return;
+  }
+  state.activeCase = null;
+  render();
+  const puzzle = mode === "DAILY"
+    ? await loadDailyPuzzle()
+    : generatePuzzle(state.stats.caseNumber, tierFromRating(state.stats.rating));
+  state.activeCase = {
+    puzzle, gridMarks: emptyGrids(puzzle), checkedClues: [],
+    elapsedSeconds: 0, autoCross: true, savedDate: todayKey()
+  };
+  saveActiveCase(mode, state.activeCase);
+  render();
+  startTimer();
+}
+
+function finishCase(isCorrect, timedOut = false) {
+  stopTimer();
+  clearActiveCase(state.mode);
+  const s = state.stats;
+  const prevRating = s.rating;
+  const prevTier = tierFromRating(prevRating);
+  const elapsed = state.activeCase.elapsedSeconds;
+  let delta = 0;
+
+  if (state.mode === "DAILY") {
+    s.lastDailyDate = todayKey();
+    if (isCorrect && !timedOut) {
+      s.streak += 1; s.dailyStreak += 1; s.lastDailyTimeSeconds = elapsed;
+      delta = 50 + (elapsed < 180 ? 15 : 0);
+    } else {
+      s.streak = 0; s.dailyStreak = 0; s.lastDailyTimeSeconds = null; delta = -20;
+    }
+  } else {
+    s.caseNumber += 1;
+    if (isCorrect) {
+      s.streak += 1;
+      const spd = elapsed < 60 ? 25 : elapsed < 120 ? 15 : elapsed < 240 ? 5 : 0;
+      delta = 30 + spd + (s.streak >= 2 ? 10 : 0);
+    } else {
+      s.streak = 0;
+      delta = elapsed < 120 ? -25 : elapsed < 240 ? -35 : -50;
+    }
+  }
+  s.rating = Math.max(50, Math.min(500, prevRating + delta));
+  s.attemptedCount += 1;
+  if (isCorrect && !timedOut) s.solvedCount += 1;
+  saveStats(s);
+  submitLeaderboard(s);
+
+  state.result = {
+    isCorrect: isCorrect && !timedOut, timedOut, elapsed,
+    delta: s.rating - prevRating, newRating: s.rating,
+    prevTier, newTier: tierFromRating(s.rating), mode: state.mode
+  };
+  render();
+}
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function render() {
+  const root = document.getElementById("app");
+  const s = state.stats;
+
+  if (!s.detectiveName) {
+    root.innerHTML = `
+      <div class="content" style="display:flex;flex-direction:column;justify-content:center;min-height:100vh;padding:24px;">
+        <div class="kicker" style="text-align:center;">WELCOME, DETECTIVE</div>
+        <h1 style="text-align:center;margin:8px 0;">Murdle Adaptive</h1>
+        <p class="muted" style="text-align:center;margin-bottom:24px;">Choose your detective alias for your badge and the leaderboard.</p>
+        <input id="onboard-name" type="text" maxlength="24" placeholder="e.g. Inspector Nocturne" />
+        <div class="chips" style="justify-content:center;margin:14px 0 24px;">
+          ${["Detective Shadow", "Inspector Vance", "Agent Midnight", "Sleuth Aurelia"].map(n =>
+            `<button class="chip" onclick="document.getElementById('onboard-name').value='${n}'">${n}</button>`
+          ).join("")}
+        </div>
+        <button class="btn" onclick="confirmOnboard()">Start Investigating</button>
+      </div>`;
+    return;
+  }
+
+  if (state.screen === "MENU") {
+    const tier = tierFromRating(s.rating);
+    const dailyDone = s.lastDailyDate === todayKey();
+    const hasReg = !!loadActiveCase("REGULAR");
+    const hasDaily = !!loadActiveCase("DAILY");
+    root.innerHTML = `
+      <div class="content" style="padding-top:28px;">
+        <div class="kicker" style="text-align:center;">CASE FILE ARCHIVE</div>
+        <h1 style="text-align:center;margin:6px 0 4px;">Murdle Adaptive</h1>
+        <div style="text-align:center;margin-bottom:18px;">
+          <span class="gold" style="font-weight:700;font-size:14px;">Badge: ${esc(s.detectiveName)}</span>
+          <button class="btn-small" style="color:var(--muted);" onclick="state.showRename=true;render();">✎ Edit</button>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:12px;">
+            <div>
+              <div class="muted" style="font-size:11px;font-weight:700;">DETECTIVE RANK</div>
+              <div class="gold" style="font-size:20px;font-weight:800;">Tier ${tier.level}: ${tier.title}</div>
+              <div class="muted" style="font-size:12px;">${tier.desc}</div>
+            </div>
+            <div class="stat-box" style="padding:10px 16px;">
+              <div class="muted" style="font-size:10px;font-weight:700;">RATING</div>
+              <div style="font-size:20px;font-weight:800;">${s.rating}</div>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box"><div class="muted" style="font-size:10px;">Solved</div><b>${s.solvedCount}/${s.attemptedCount}</b></div>
+            <div class="stat-box"><div class="muted" style="font-size:10px;">Win Streak</div><b>${s.streak}</b></div>
+            <div class="stat-box"><div class="muted" style="font-size:10px;">Daily Streak</div><b>${s.dailyStreak}</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:17px;font-weight:700;margin-bottom:6px;">Regular Investigation</div>
+          <p class="muted" style="margin:0 0 12px;">Adaptive difficulty scales with your accuracy and solve speed. Faster solves earn bonus rating!</p>
+          <button class="btn" onclick="enterGame('REGULAR')">${hasReg ? `Resume Case #${s.caseNumber}` : `Play Case #${s.caseNumber}`}</button>
+        </div>
+
+        <div class="card">
+          <div class="gold" style="font-size:17px;font-weight:700;margin-bottom:6px;">📅 Daily Challenge</div>
+          <p class="muted" style="margin:0 0 12px;">⏱ 5:00 Countdown • Shared Daily Mystery • +50–65 Rating</p>
+          <button class="btn btn-outline" ${dailyDone ? "disabled" : ""} onclick="enterGame('DAILY')">
+            ${dailyDone ? `<span class="sage">Completed Today ✓</span>` : (hasDaily ? "Resume Daily Challenge" : "Start 5-Minute Daily Challenge")}
+          </button>
+        </div>
+
+        <button class="btn btn-outline" style="color:var(--text);" onclick="openLeaderboard()">🏆 Leaderboard (Scores & Daily Times)</button>
+      </div>
+      ${state.showRename ? `
+        <div class="modal-backdrop center">
+          <div class="dialog">
+            <h3 class="gold" style="margin-top:0;">Change Detective Name</h3>
+            <input id="rename-input" type="text" maxlength="24" value="${esc(s.detectiveName)}" />
+            <div class="row" style="margin-top:14px;">
+              <button class="btn btn-outline" onclick="state.showRename=false;render();">Cancel</button>
+              <button class="btn" onclick="saveRename()">Save</button>
+            </div>
+          </div>
+        </div>` : ""}`;
+    return;
+  }
+
+  if (state.screen === "LEADERBOARD") {
+    const today = todayKey();
+    const list = state.lbTab === 0
+      ? state.lbEntries.slice().sort((a,b) => b.rating - a.rating)
+      : state.lbEntries.filter(e => e.dailyDate === today && e.dailyTimeSeconds != null).sort((a,b) => a.dailyTimeSeconds - b.dailyTimeSeconds);
+
+    root.innerHTML = `
+      <div class="header">
+        <div class="row">
+          <button class="icon-btn" onclick="state.screen='MENU';render();">←</button>
+          <div style="flex:1;">
+            <div class="kicker">LEADERBOARD</div>
+            <div style="font-weight:700;">Global Detective Rankings</div>
+          </div>
+          <button class="icon-btn gold" onclick="openLeaderboard()">↻</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab ${state.lbTab===0?"active":""}" onclick="state.lbTab=0;render();">Top Ratings</div>
+        <div class="tab ${state.lbTab===1?"active":""}" onclick="state.lbTab=1;render();">Daily Times (${today})</div>
+      </div>
+      <div class="content">
+        ${state.lbLoading ? `<p class="muted" style="text-align:center;">Loading...</p>` :
+          list.length === 0 ? `<p class="muted" style="text-align:center;margin-top:32px;">${state.lbTab===0 ? "Solve a case to post your Detective Rating!" : "No Daily Challenge times recorded for today yet."}</p>` :
+          list.map((e, i) => {
+            const isMe = e.detectiveName.toLowerCase() === s.detectiveName.toLowerCase();
+            return `
+              <div class="card row" style="padding:14px 16px;">
+                <div class="row" style="gap:12px;">
+                  <div class="${i===0?"gold":"muted"}" style="font-weight:800;font-size:16px;">#${i+1}</div>
+                  <div>
+                    <div class="${isMe?"gold":""}" style="font-weight:700;">${esc(e.detectiveName)}${isMe?" (You)":""}</div>
+                    <div class="muted" style="font-size:12px;">${e.solvedCount || 0} cases solved</div>
+                  </div>
+                </div>
+                <div class="${state.lbTab===0?"sage":"gold"}" style="font-weight:800;font-size:16px;">
+                  ${state.lbTab===0 ? `${e.rating} pts` : fmtTime(e.dailyTimeSeconds)}
+                </div>
+              </div>`;
+          }).join("")}
+      </div>`;
+    return;
+  }
+
+  // GAME SCREEN
+  const ac = state.activeCase;
+  if (!ac) {
+    root.innerHTML = `<div class="content" style="display:flex;align-items:center;justify-content:center;min-height:100vh;"><p class="gold">Loading mystery...</p></div>`;
+    return;
+  }
+  const p = ac.puzzle;
+  const dispSec = state.mode === "DAILY" ? Math.max(0, 300 - ac.elapsedSeconds) : ac.elapsedSeconds;
+
+  root.innerHTML = `
+    <div class="header">
+      <div class="row">
+        <button class="icon-btn" onclick="goBackMenu()">←</button>
+        <div style="flex:1;min-width:0;">
+          <div class="kicker">${state.mode === "DAILY" ? `DAILY CHALLENGE • ${todayKey()}` : `CASE #${p.caseNumber}`}</div>
+          <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</div>
+        </div>
+        <span id="timer-pill" class="pill" style="color:${state.mode==="DAILY" ? (dispSec<=60?"var(--crimson)":"var(--gold)") : "var(--text)"};">⏱ ${fmtTime(dispSec)}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-left:8px;">
+        <span class="pill gold">Tier ${p.tier.level}: ${p.tier.title} (${p.tier.gridSize}×${p.tier.gridSize})</span>
+        <span class="pill">Rating: ${s.rating}</span>
+        <span class="pill ${s.streak>=2?"gold":"muted"}">Streak: ${s.streak}</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab ${state.tab===0?"active":""}" onclick="state.tab=0;render();">Clues (${p.clues.length})</div>
+      <div class="tab ${state.tab===1?"active":""}" onclick="state.tab=1;render();">Logic Grid</div>
+      <div class="tab ${state.tab===2?"active":""}" onclick="state.tab=2;render();">Dossier</div>
+    </div>
+    <div class="content">
+      ${renderGameTab(ac)}
+    </div>
+    ${!state.result ? `<button class="fab" onclick="openAccuse()">⚖️ Accuse</button>` : ""}
+    ${state.showAccuse ? renderAccuseSheet(p) : ""}
+    ${state.result ? renderResultDialog(p, state.result) : ""}
+  `;
+}
+
+function renderGameTab(ac) {
+  const p = ac.puzzle;
+  if (state.tab === 0) {
+    const facts = p.clues.map((c, i) => [c, i]).filter(([c]) => c.type === "FACT");
+    const pairs = p.clues.map((c, i) => [c, i]).filter(([c]) => c.type === "PAIR");
+    const stmts = p.clues.map((c, i) => [c, i]).filter(([c]) => c.type === "STATEMENT");
+    const itemHtml = ([c, i], color) => `
+      <div class="clue-item ${ac.checkedClues.includes(i) ? "checked" : ""}" onclick="toggleClue(${i})">
+        <span style="color:${color};font-weight:800;">${ac.checkedClues.includes(i) ? "✓" : "•"}</span>
+        <span>${c.type === "STATEMENT" ? `<b>${esc(c.speakerName)}:</b> ${esc(c.text)}` : esc(c.text)}</span>
+      </div>`;
+    return `
+      <p class="muted" style="margin-top:0;">Tap a clue to mark it as checked.</p>
+      ${facts.length ? `<div class="gold" style="font-weight:700;margin:10px 0 6px;">Crime Scene Evidence</div>` + facts.map(x => itemHtml(x, "var(--crimson)")).join("") : ""}
+      <div class="gold" style="font-weight:700;margin:10px 0 6px;">Clues & Leads</div>
+      ${pairs.map(x => itemHtml(x, "var(--gold)")).join("")}
+      ${stmts.length ? `
+        <div class="gold" style="font-weight:700;margin:12px 0 4px;">Suspect Statements</div>
+        <div class="crimson" style="font-size:12px;font-style:italic;margin-bottom:8px;">Remember: Only the killer is lying. Every innocent suspect tells the truth.</div>
+        ${stmts.map(x => itemHtml(x, "var(--sage)")).join("")}` : ""}`;
+  }
+
+  if (state.tab === 1) {
+    const sNames = p.suspects.map(x => x.name);
+    const wNames = p.weapons.map(x => x.name);
+    const lNames = p.locations.map(x => x.name.replace(/^The /, ""));
+    const mNames = p.motives.map(x => x.name);
+    const sym = { EMPTY: "", ELIMINATED: "✗", CONFIRMED: "✓", MAYBE: "?" };
+
+    const subGrid = (key, title, rows, cols) => `
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span class="gold" style="font-weight:700;font-size:14px;">${title}</span>
+          <button class="btn-small" onclick="resetSubGrid('${key}')">Reset Grid</button>
+        </div>
+        <div class="grid-scroll">
+          <table class="grid-table">
+            <tr><th></th>${cols.map(c => `<th class="grid-col-label">${esc(c)}</th>`).join("")}</tr>
+            ${rows.map((rName, r) => `
+              <tr>
+                <td class="grid-row-label">${esc(rName)}</td>
+                ${cols.map((_, c) => {
+                  const mark = ac.gridMarks[key][r][c];
+                  return `<td class="cell ${mark}" onclick="tapCell('${key}',${r},${c})">${sym[mark]}</td>`;
+                }).join("")}
+              </tr>`).join("")}
+          </table>
+        </div>
+      </div>`;
+
+    return `
+      <div class="row" style="margin-bottom:8px;">
+        <button class="chip ${ac.autoCross ? "selected" : ""}" onclick="toggleAutoCross()">Auto-Cross ✗: ${ac.autoCross ? "ON" : "OFF"}</button>
+        <button class="btn-small" onclick="resetAllGrids()">Clear All Grids</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:10px;">Tap any cell to cycle: Blank → ✗ → ✓ → ?</div>
+      ${subGrid("SW", "Suspects × Weapons", sNames, wNames)}
+      ${subGrid("SL", "Suspects × Locations", sNames, lNames)}
+      ${subGrid("WL", "Weapons × Locations", wNames, lNames)}
+      ${p.tier.hasMotives ? subGrid("SM", "Suspects × Motives", sNames, mNames) + subGrid("WM", "Weapons × Motives", wNames, mNames) + subGrid("LM", "Locations × Motives", lNames, mNames) : ""}`;
+  }
+
+  return `
+    <div class="gold" style="font-weight:700;margin-bottom:8px;">Suspects (${p.suspects.length})</div>
+    ${p.suspects.map(x => `
+      <div class="card" style="padding:12px;">
+        <div class="row" style="justify-content:flex-start;">
+          <b>${esc(x.name)}</b>
+          ${x.isGenerated ? `<span class="pill gold" style="font-size:10px;">Mystery Guest</span>` : ""}
+        </div>
+        <div class="gold" style="font-size:12px;margin-top:3px;">${esc(x.height)} • ${esc(x.handedness)} • ${esc(x.eyeColor)} eyes</div>
+        <div class="muted" style="font-size:12px;margin-top:3px;">${esc(x.quirk)}</div>
+      </div>`).join("")}
+    <div class="gold" style="font-weight:700;margin:12px 0 8px;">Weapons (${p.weapons.length})</div>
+    ${p.weapons.map(w => `<div class="card row" style="padding:12px;"><b>${esc(w.name)}</b><span class="muted">${esc(w.material)} • ${esc(w.weight)}</span></div>`).join("")}
+    <div class="gold" style="font-weight:700;margin:12px 0 8px;">Locations (${p.locations.length})</div>
+    ${p.locations.map(l => `<div class="card row" style="padding:12px;"><b>${esc(l.name)}</b><span class="muted">${esc(l.setting)}</span></div>`).join("")}
+    ${p.motives.length ? `<div class="gold" style="font-weight:700;margin:12px 0 8px;">Motives (${p.motives.length})</div>` +
+      p.motives.map(m => `<div class="card" style="padding:12px;"><b>${esc(m.name)}</b><div class="muted" style="font-size:12px;">${esc(m.description)}</div></div>`).join("") : ""}`;
+}
+
+function renderAccuseSheet(p) {
+  const sel = state.accuseSel;
+  const ready = sel.s !== null && sel.w !== null && sel.l !== null && (!p.tier.hasMotives || sel.m !== null);
+  return `
+    <div class="modal-backdrop" onclick="if(event.target===this){state.showAccuse=false;render();}">
+      <div class="sheet">
+        <h3 class="gold" style="margin-top:0;">Make Your Accusation</h3>
+        <div style="font-weight:700;font-size:14px;">Who committed the murder?</div>
+        <div class="chips">${p.suspects.map((x,i) => `<button class="chip ${sel.s===i?"selected":""}" onclick="state.accuseSel.s=${i};render();">${esc(x.name)}</button>`).join("")}</div>
+        <div style="font-weight:700;font-size:14px;">With what weapon?</div>
+        <div class="chips">${p.weapons.map((x,i) => `<button class="chip ${sel.w===i?"selected":""}" onclick="state.accuseSel.w=${i};render();">${esc(x.name)}</button>`).join("")}</div>
+        <div style="font-weight:700;font-size:14px;">Where did it happen?</div>
+        <div class="chips">${p.locations.map((x,i) => `<button class="chip ${sel.l===i?"selected":""}" onclick="state.accuseSel.l=${i};render();">${esc(x.name)}</button>`).join("")}</div>
+        ${p.tier.hasMotives ? `<div style="font-weight:700;font-size:14px;">What was the motive?</div>
+          <div class="chips">${p.motives.map((x,i) => `<button class="chip ${sel.m===i?"selected":""}" onclick="state.accuseSel.m=${i};render();">${esc(x.name)}</button>`).join("")}</div>` : ""}
+        <div class="row" style="margin-top:14px;">
+          <button class="btn btn-outline" onclick="state.showAccuse=false;render();">Cancel</button>
+          <button class="btn" ${ready ? "" : "disabled"} onclick="submitAccusation()">Submit Accusation</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderResultDialog(p, r) {
+  const sol = p.solution;
+  const killer = p.suspects[sol.killerIdx].name;
+  const weapon = p.weapons[sol.suspectToWeapon[sol.killerIdx]].name;
+  const loc = p.locations[sol.suspectToLocation[sol.killerIdx]].name;
+  const mot = sol.suspectToMotive ? ` (${p.motives[sol.suspectToMotive[sol.killerIdx]].name})` : "";
+  const title = r.timedOut ? "Time's Up!" : (r.isCorrect ? (r.mode==="DAILY" ? "Daily Case Solved!" : "Case Solved!") : "Wrong Accusation!");
+  const sign = r.delta >= 0 ? "+" : "";
+  return `
+    <div class="modal-backdrop center">
+      <div class="dialog">
+        <h3 class="${r.isCorrect?"sage":"crimson"}" style="margin-top:0;">${title}</h3>
+        <p style="font-size:14px;">${r.timedOut ? "The 5-minute Daily Challenge clock ran out." : (r.isCorrect ? `Brilliant deduction! Solved in ${fmtTime(r.elapsed)}.` : `The real killer slipped away after ${fmtTime(r.elapsed)}.`)}</p>
+        <p class="gold" style="font-weight:700;font-size:14px;">Solution: ${esc(killer)} committed the murder with the ${esc(weapon)} in ${esc(loc)}${esc(mot)}.</p>
+        <p class="${r.delta>=0?"sage":"crimson"}" style="font-weight:800;">Detective Rating: ${r.newRating} (${sign}${r.delta})</p>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn btn-outline" onclick="state.result=null;state.screen='MENU';render();">Main Menu</button>
+          ${r.mode === "REGULAR" ? `<button class="btn" style="background:${r.isCorrect?"var(--sage)":"var(--crimson)"};" onclick="nextRegularCase()">Next Case</button>` : ""}
+        </div>
+      </div>
+    </div>`;
+}
+
+// --- Handlers ---
+window.confirmOnboard = () => {
+  const val = document.getElementById("onboard-name").value.trim();
+  if (!val) return;
+  state.stats.detectiveName = val;
+  saveStats(state.stats);
+  render();
+};
+window.saveRename = () => {
+  const val = document.getElementById("rename-input").value.trim();
+  if (!val) return;
+  state.stats.detectiveName = val;
+  saveStats(state.stats);
+  state.showRename = false;
+  render();
+};
+window.openLeaderboard = async () => {
+  state.screen = "LEADERBOARD";
+  state.lbLoading = true;
+  render();
+  state.lbEntries = await fetchLeaderboard();
+  state.lbLoading = false;
+  render();
+};
+window.goBackMenu = () => {
+  if (state.activeCase && !state.result) saveActiveCase(state.mode, state.activeCase);
+  stopTimer();
+  state.screen = "MENU";
+  render();
+};
+window.toggleClue = (i) => {
+  const arr = state.activeCase.checkedClues;
+  const idx = arr.indexOf(i);
+  if (idx >= 0) arr.splice(idx, 1); else arr.push(i);
+  saveActiveCase(state.mode, state.activeCase);
+  render();
+};
+window.tapCell = (key, r, c) => {
+  const ac = state.activeCase;
+  const mat = ac.gridMarks[key];
+  const order = ["EMPTY", "ELIMINATED", "CONFIRMED", "MAYBE"];
+  const next = order[(order.indexOf(mat[r][c]) + 1) % 4];
+  mat[r][c] = next;
+  if (ac.autoCross && next === "CONFIRMED") {
+    for (let i = 0; i < mat.length; i++) {
+      if (i !== r && mat[i][c] === "EMPTY") mat[i][c] = "ELIMINATED";
+      if (i !== c && mat[r][i] === "EMPTY") mat[r][i] = "ELIMINATED";
+    }
+  }
+  saveActiveCase(state.mode, ac);
+  render();
+};
+window.toggleAutoCross = () => {
+  state.activeCase.autoCross = !state.activeCase.autoCross;
+  saveActiveCase(state.mode, state.activeCase);
+  render();
+};
+window.resetSubGrid = (key) => {
+  const n = state.activeCase.puzzle.tier.gridSize;
+  state.activeCase.gridMarks[key] = Array.from({ length: n }, () => Array(n).fill("EMPTY"));
+  saveActiveCase(state.mode, state.activeCase);
+  render();
+};
+window.resetAllGrids = () => {
+  state.activeCase.gridMarks = emptyGrids(state.activeCase.puzzle);
+  saveActiveCase(state.mode, state.activeCase);
+  render();
+};
+window.openAccuse = () => {
+  state.accuseSel = { s: null, w: null, l: null, m: null };
+  state.showAccuse = true;
+  render();
+};
+window.submitAccusation = () => {
+  state.showAccuse = false;
+  const p = state.activeCase.puzzle;
+  const sol = p.solution;
+  const sel = state.accuseSel;
+  const ok = sel.s === sol.killerIdx &&
+    sel.w === sol.suspectToWeapon[sol.killerIdx] &&
+    sel.l === sol.suspectToLocation[sol.killerIdx] &&
+    (!p.tier.hasMotives || sel.m === sol.suspectToMotive[sol.killerIdx]);
+  finishCase(ok, false);
+};
+window.nextRegularCase = () => {
+  state.result = null;
+  state.tab = 0;
+  const puzzle = generatePuzzle(state.stats.caseNumber, tierFromRating(state.stats.rating));
+  state.activeCase = {
+    puzzle, gridMarks: emptyGrids(puzzle), checkedClues: [],
+    elapsedSeconds: 0, autoCross: true, savedDate: todayKey()
+  };
+  saveActiveCase("REGULAR", state.activeCase);
+  render();
+  startTimer();
+};
+
+render();
+</script>
+</body>
+</html>
